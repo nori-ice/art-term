@@ -31,44 +31,12 @@ impl CredentialCipher for AndroidOperator {
 
 #[cfg(all(debug_assertions, feature = "openab-fixture"))]
 fn fixture_ca(root: &std::path::Path) -> Result<Option<Vec<u8>>, ApiError> {
-    use std::io::Read;
-    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     let path = root.join("openab-fixture-ca.der");
-    let metadata = match std::fs::symlink_metadata(&path) {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(_) => return Err(ApiError::Storage),
-        Ok(value) => value,
-    };
-    if !metadata.is_file()
-        || metadata.file_type().is_symlink()
-        || !(1..=65536).contains(&metadata.len())
-    {
-        return Err(ApiError::Storage);
+    match std::fs::symlink_metadata(&path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(_) => Err(ApiError::Storage),
+        Ok(_) => art_term_core::openab::fixture_ca::load(&path).map(Some),
     }
-    // Android O_NOFOLLOW is architecture-specific (libc 0.2.189 definitions).
-    #[cfg(any(target_arch = "arm", target_arch = "aarch64"))]
-    const NO_FOLLOW: i32 = 0x8000;
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    const NO_FOLLOW: i32 = 0x20000;
-    #[cfg(target_arch = "riscv64")]
-    const NO_FOLLOW: i32 = 0x20000;
-    let file = std::fs::OpenOptions::new()
-        .read(true)
-        .custom_flags(NO_FOLLOW)
-        .open(&path)
-        .map_err(|_| ApiError::Storage)?;
-    let opened = file.metadata().map_err(|_| ApiError::Storage)?;
-    if !opened.is_file() || opened.ino() != metadata.ino() || opened.dev() != metadata.dev() {
-        return Err(ApiError::Storage);
-    }
-    let mut bytes = Vec::new();
-    file.take(65537)
-        .read_to_end(&mut bytes)
-        .map_err(|_| ApiError::Storage)?;
-    if bytes.is_empty() || bytes.len() > 65536 {
-        return Err(ApiError::Storage);
-    }
-    Ok(Some(bytes))
 }
 
 pub fn initialize(app: &AppHandle) -> RuntimeHosts {

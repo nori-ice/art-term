@@ -4,6 +4,8 @@
 compile_error!("openab-fixture is forbidden in release builds");
 pub mod api;
 pub mod broker;
+#[cfg(all(debug_assertions, feature = "openab-fixture"))]
+pub mod fixture_ca;
 mod ephemeral;
 pub mod history;
 pub mod profiles;

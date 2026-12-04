@@ -166,16 +166,7 @@ pub fn load_fixture_ca() -> Result<Option<Vec<u8>>, ApiError> {
     let Some(value) = std::env::var_os("ART_TERM_OPENAB_FIXTURE_CA") else {
         return Ok(None);
     };
-    let path = std::path::PathBuf::from(value);
-    let metadata = std::fs::symlink_metadata(&path).map_err(|_| ApiError::Storage)?;
-    if !path.is_absolute()
-        || !metadata.is_file()
-        || metadata.file_type().is_symlink()
-        || metadata.len() > 65536
-    {
-        return Err(ApiError::Storage);
-    }
-    Ok(Some(std::fs::read(path).map_err(|_| ApiError::Storage)?))
+    art_term_core::openab::fixture_ca::load(std::path::Path::new(&value)).map(Some)
 }
 
 /// Safe saved-profile DTO. Persisted metadata is the only capability

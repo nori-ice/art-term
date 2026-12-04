@@ -169,21 +169,9 @@ impl Connector {
         {
             let ca = match std::env::var_os("ART_TERM_OPENAB_FIXTURE_CA") {
                 None => None,
-                Some(path) => {
-                    let path = PathBuf::from(path);
-                    let metadata =
-                        std::fs::symlink_metadata(&path).map_err(|_| ApiError::Storage)?;
-                    if !path.is_absolute()
-                        || !metadata.is_file()
-                        || metadata.file_type().is_symlink()
-                        || metadata.len() > 65536
-                    {
-                        return Err(ApiError::Storage.into());
-                    }
-                    Some(Arc::new(
-                        std::fs::read(path).map_err(|_| ApiError::Storage)?,
-                    ))
-                }
+                Some(path) => Some(Arc::new(
+                    art_term_core::openab::fixture_ca::load(std::path::Path::new(&path))?,
+                )),
             };
             Ok(Self { ca })
         }
